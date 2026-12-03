@@ -1,0 +1,167 @@
+<section>
+  <h2>Book Massage Appointment</h2>
+  <button type="button" (click)="backToDashboard()">Back to User Workspace</button>
+
+  <p *ngIf="message" style="color: green;">{{ message }}</p>
+  <p *ngIf="errorMessage" style="color: red;">{{ errorMessage }}</p>
+
+  <!-- Step 1: Select Massage, Duration, Date & Guests -->
+  <div style="border: 1px solid #aaa; padding: 12px; margin: 16px 0;">
+    <h3>Select Massage & Time Slot</h3>
+
+    <div style="margin-bottom: 8px;">
+      <label>Massage Type:</label><br />
+      <select
+        [(ngModel)]="selectedMassageName"
+        name="selectedMassageName"
+        (change)="onMassageChange()"
+      >
+        <option *ngFor="let m of massageTypes" [value]="m.name">{{ m.name }}</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom: 8px;">
+      <label>Duration Rate:</label><br />
+      <select
+        [(ngModel)]="selectedDurationMinutes"
+        name="selectedDurationMinutes"
+        (change)="onDurationOrDateChange()"
+      >
+        <option *ngFor="let r of activeRatesForSelectedMassage" [ngValue]="r.durationMinutes">
+          {{ r.durationMinutes }} mins — ₹{{ r.price }}
+        </option>
+      </select>
+    </div>
+
+    <div style="margin-bottom: 8px;">
+      <label>Date (UTC):</label><br />
+      <input
+        type="date"
+        [(ngModel)]="selectedDate"
+        name="selectedDate"
+        (change)="onDurationOrDateChange()"
+      />
+    </div>
+
+    <div style="margin-bottom: 8px;">
+      <label>Guests (1-20):</label><br />
+      <input
+        type="number"
+        [(ngModel)]="guestCount"
+        name="guestCount"
+        min="1"
+        max="20"
+        (change)="onGuestCountChange()"
+      />
+    </div>
+
+    <!-- BookMyShow-style Available Slots -->
+    <div style="margin: 12px 0;">
+      <strong>Available Slots:</strong>
+      <p *ngIf="loadingSlots">Loading slots...</p>
+      <p *ngIf="!loadingSlots && slots.length === 0">No open slots for this selection.</p>
+
+      <div *ngIf="!loadingSlots && slots.length > 0" style="margin-top: 6px;">
+        <button
+          type="button"
+          *ngFor="let slot of slots"
+          (click)="selectSlot(slot)"
+          [style.fontWeight]="selectedSlotStartUtc === slot.startUtc ? 'bold' : 'normal'"
+          style="margin: 0 8px 8px 0;"
+        >
+          {{ slot.timeLabelUtc }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Quote & Membership Coverage -->
+    <div *ngIf="quote" style="border: 1px solid #ccc; padding: 10px; margin: 12px 0;">
+      <h4>Price & Membership Summary</h4>
+      <p>{{ quote.pricingSummary }}</p>
+      <p>
+        Standard Price: ₹{{ quote.standardTotalPrice }} |
+        Payable Now: <strong>{{ quote.isCompletelyFree ? '₹0 (Covered by Membership)' : '₹' + quote.payableTotalPrice }}</strong>
+      </p>
+      <p *ngIf="quote.hasActiveMembership">
+        Active Plan: <strong>{{ quote.membershipPlanName }}</strong> |
+        Slots Used: <strong>{{ quote.membershipSlotsToUse }}</strong> |
+        Minutes Used: <strong>{{ quote.membershipMinutesToUse }}</strong> |
+        Remaining After Booking: <strong>{{ quote.remainingSlotsAfterBooking }} slots / {{ quote.remainingMinutesAfterBooking }} mins</strong>
+      </p>
+    </div>
+
+    <!-- Payment Method (only needed if payable > 0) & Notes -->
+    <div *ngIf="quote && quote.requiresPayment" style="margin-bottom: 8px;">
+      <label>Payment Method:</label><br />
+      <select [(ngModel)]="paymentMethod" name="paymentMethod">
+        <option value="UPI">UPI</option>
+        <option value="Card">Card</option>
+        <option value="NetBanking">NetBanking</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom: 8px;">
+      <label>Notes (optional):</label><br />
+      <input
+        type="text"
+        [(ngModel)]="notes"
+        name="notes"
+        maxlength="400"
+        placeholder="Any preferences or notes..."
+      />
+    </div>
+
+    <button
+      type="button"
+      (click)="createBooking()"
+      [disabled]="submittingBooking || !selectedSlotStartUtc"
+    >
+      {{ submittingBooking ? 'Booking...' : (quote?.isCompletelyFree ? 'Confirm Free Membership Booking' : 'Confirm Booking') }}
+    </button>
+  </div>
+
+  <!-- User Booking History -->
+  <h3>My Bookings</h3>
+  <p *ngIf="loadingBookings">Loading bookings...</p>
+  <p *ngIf="!loadingBookings && myBookings.length === 0">No bookings yet.</p>
+
+  <table *ngIf="myBookings.length > 0" border="1" cellpadding="6" cellspacing="0">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Massage</th>
+        <th>Duration</th>
+        <th>Guests</th>
+        <th>Slot (UTC)</th>
+        <th>Membership Used</th>
+        <th>Amount</th>
+        <th>Booking Status</th>
+        <th>Payment</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let b of myBookings">
+        <td>#{{ b.bookingId }}</td>
+        <td>{{ b.massageName }}</td>
+        <td>{{ b.durationMinutes }} mins</td>
+        <td>{{ b.guestCount }}</td>
+        <td>{{ b.appointmentStartUtc | date:'short' }}</td>
+        <td>{{ b.membershipSlotsUsed }} slots / {{ b.membershipMinutesUsed }} mins</td>
+        <td>{{ b.isCompletelyFree ? '₹0 (Free)' : ('₹' + b.totalPrice) }}</td>
+        <td>{{ b.status }}</td>
+        <td>{{ b.paymentStatus }} <small *ngIf="b.paymentOrderReference">({{ b.paymentOrderReference }})</small></td>
+        <td>
+          <button
+            type="button"
+            *ngIf="b.status !== 'Cancelled' && b.status !== 'Completed'"
+            (click)="cancelBooking(b.bookingId)"
+            [disabled]="cancellingId === b.bookingId"
+          >
+            {{ cancellingId === b.bookingId ? 'Cancelling...' : 'Cancel' }}
+          </button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</section>

@@ -1,0 +1,8 @@
+<section>
+  <h2>User Workspace</h2>
+  <p>Signed in as: {{ auth.getUserSession()?.email }} ({{ auth.getUserSession()?.phoneNumber }})</p>
+  <button type="button" (click)="openCatalog()">Browse Massage Catalog & Rates</button>
+  <button type="button" (click)="openMemberships()">Memberships & Slot Tracker</button>
+  <button type="button" (click)="openBookings()">Book Massage Appointment</button>
+  <button type="button" (click)="logout()">Logout</button>
+</section>

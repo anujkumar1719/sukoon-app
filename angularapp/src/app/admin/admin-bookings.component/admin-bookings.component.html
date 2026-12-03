@@ -1,0 +1,76 @@
+<section>
+  <h2>Admin — Appointments & Bookings Management</h2>
+  <button type="button" (click)="backToDashboard()">Back to Admin Workspace</button>
+
+  <p *ngIf="message" style="color: green;">{{ message }}</p>
+  <p *ngIf="errorMessage" style="color: red;">{{ errorMessage }}</p>
+
+  <form (ngSubmit)="loadBookings()" style="margin: 16px 0;">
+    <select [(ngModel)]="statusFilter" name="statusFilter" (change)="loadBookings()">
+      <option value="">All Statuses</option>
+      <option *ngFor="let st of allowedStatuses" [value]="st">{{ st }}</option>
+    </select>
+
+    <input
+      type="text"
+      [(ngModel)]="massageSearch"
+      name="massageSearch"
+      placeholder="Filter by massage name..."
+      style="margin-left: 8px;"
+    />
+
+    <button type="submit" [disabled]="loading" style="margin-left: 8px;">Refresh</button>
+  </form>
+
+  <p *ngIf="loading">Loading bookings...</p>
+  <p *ngIf="!loading && bookings.length === 0">No bookings found.</p>
+
+  <table *ngIf="bookings.length > 0" border="1" cellpadding="6" cellspacing="0">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Customer</th>
+        <th>Massage</th>
+        <th>Duration</th>
+        <th>Guests</th>
+        <th>Slot (UTC)</th>
+        <th>Membership</th>
+        <th>Amount</th>
+        <th>Payment</th>
+        <th>Status</th>
+        <th>Update Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let b of bookings">
+        <td>#{{ b.bookingId }}</td>
+        <td>{{ b.customerEmail }} ({{ b.customerPhone }})</td>
+        <td>{{ b.massageName }}</td>
+        <td>{{ b.durationMinutes }} mins</td>
+        <td>{{ b.guestCount }}</td>
+        <td>{{ b.appointmentStartUtc | date:'short' }}</td>
+        <td>{{ b.membershipSlotsUsed }} slots / {{ b.membershipMinutesUsed }} mins</td>
+        <td>{{ b.isCompletelyFree ? '₹0 (Free)' : ('₹' + b.totalPrice) }}</td>
+        <td>{{ b.paymentStatus }}</td>
+        <td>{{ b.status }}</td>
+        <td>
+          <select
+            [(ngModel)]="selectedStatusByBooking[b.bookingId]"
+            [name]="'st_' + b.bookingId"
+            [disabled]="b.status === 'Completed'"
+          >
+            <option *ngFor="let st of allowedStatuses" [value]="st">{{ st }}</option>
+          </select>
+          <button
+            type="button"
+            (click)="updateStatus(b)"
+            [disabled]="updatingId === b.bookingId || b.status === 'Completed'"
+            style="margin-left: 6px;"
+          >
+            {{ updatingId === b.bookingId ? 'Saving...' : 'Save' }}
+          </button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</section>

@@ -1,0 +1,186 @@
+<section>
+  <h2>Admin — Manage Massage Catalog & Duration Rates</h2>
+  <p><a routerLink="/admin/dashboard">Back to Admin Workspace</a></p>
+
+  <p *ngIf="message" style="color: green;">{{ message }}</p>
+  <p *ngIf="errorMessage" style="color: red;">{{ errorMessage }}</p>
+
+  <!-- Create Massage Type -->
+  <div style="border: 1px solid #aaa; padding: 12px; margin-bottom: 16px;">
+    <h3>Add New Massage Type</h3>
+    <form (ngSubmit)="createMassageType()">
+      <div>
+        <label>Name (max 120 chars)</label><br />
+        <input type="text" [(ngModel)]="newTypeName" name="newTypeName" maxlength="120" required />
+      </div>
+      <div>
+        <label>Description (max 600 chars)</label><br />
+        <textarea [(ngModel)]="newTypeDescription" name="newTypeDescription" maxlength="600" rows="2" required></textarea>
+      </div>
+      <div>
+        <label>
+          <input type="checkbox" [(ngModel)]="newTypeIsActive" name="newTypeIsActive" />
+          Active (visible to users)
+        </label>
+      </div>
+      <button type="submit" [disabled]="submitting">
+        {{ submitting ? 'Saving...' : 'Create Massage Type' }}
+      </button>
+    </form>
+  </div>
+
+  <!-- Filter & Search -->
+  <div style="margin-bottom: 16px;">
+    <form (ngSubmit)="loadTypes()">
+      <input
+        type="text"
+        [(ngModel)]="searchTerm"
+        name="searchTerm"
+        placeholder="Filter by massage name..."
+      />
+      <label style="margin-left: 8px;">
+        <input
+          type="checkbox"
+          [(ngModel)]="includeInactive"
+          name="includeInactive"
+          (change)="loadTypes()"
+        />
+        Include Inactive
+      </label>
+      <button type="submit" [disabled]="loading" style="margin-left: 8px;">Refresh</button>
+    </form>
+  </div>
+
+  <p *ngIf="loading">Loading catalog...</p>
+  <p *ngIf="!loading && massageTypes.length === 0">No massage types found.</p>
+
+  <!-- Existing Massage Types & Rates -->
+  <div *ngFor="let item of massageTypes" style="border: 1px solid #ccc; padding: 12px; margin-bottom: 16px;">
+    <!-- View Mode -->
+    <div *ngIf="editingTypeOriginalName !== item.name">
+      <h3>
+        {{ item.name }}
+        <small>[{{ item.isActive ? 'Active' : 'Inactive' }}]</small>
+      </h3>
+      <p>{{ item.description }}</p>
+      <button type="button" (click)="startEditType(item)">Edit Massage Type</button>
+      <button type="button" (click)="deleteType(item.name)" [disabled]="submitting" style="margin-left: 8px;">
+        Delete Massage Type
+      </button>
+    </div>
+
+    <!-- Edit Mode -->
+    <div *ngIf="editingTypeOriginalName === item.name">
+      <h4>Editing: {{ item.name }}</h4>
+      <form (ngSubmit)="saveEditType(item.name)">
+        <div>
+          <label>Name</label><br />
+          <input type="text" [(ngModel)]="editTypeName" name="editTypeName" maxlength="120" required />
+        </div>
+        <div>
+          <label>Description</label><br />
+          <textarea [(ngModel)]="editTypeDescription" name="editTypeDescription" maxlength="600" rows="2" required></textarea>
+        </div>
+        <div>
+          <label>
+            <input type="checkbox" [(ngModel)]="editTypeIsActive" name="editTypeIsActive" />
+            Active
+          </label>
+        </div>
+        <button type="submit" [disabled]="submitting">Save Changes</button>
+        <button type="button" (click)="cancelEditType()" style="margin-left: 8px;">Cancel</button>
+      </form>
+    </div>
+
+    <hr />
+
+    <!-- Duration Rates Table -->
+    <h4>Duration Rates</h4>
+    <table *ngIf="item.rates.length > 0" border="1" cellpadding="6" cellspacing="0">
+      <thead>
+        <tr>
+          <th>Duration (mins)</th>
+          <th>Price (₹)</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let rate of item.rates">
+          <ng-container *ngIf="editingRateKey !== rateKey(item.name, rate.durationMinutes); else editRateRow">
+            <td>{{ rate.durationMinutes }} mins</td>
+            <td>₹{{ rate.price }}</td>
+            <td>{{ rate.isActive ? 'Active' : 'Inactive' }}</td>
+            <td>
+              <button type="button" (click)="startEditRate(item.name, rate)">Edit</button>
+              <button
+                type="button"
+                (click)="deleteRate(item.name, rate.durationMinutes)"
+                [disabled]="submitting"
+                style="margin-left: 6px;"
+              >
+                Delete
+              </button>
+            </td>
+          </ng-container>
+
+          <ng-template #editRateRow>
+            <td>
+              <input type="number" [(ngModel)]="editRateDuration" name="editRateDuration" min="15" max="300" required />
+            </td>
+            <td>
+              <input type="number" [(ngModel)]="editRatePrice" name="editRatePrice" min="0.01" step="0.01" required />
+            </td>
+            <td>
+              <label>
+                <input type="checkbox" [(ngModel)]="editRateIsActive" name="editRateIsActive" />
+                Active
+              </label>
+            </td>
+            <td>
+              <button type="button" (click)="saveEditRate(item.name, rate.durationMinutes)" [disabled]="submitting">
+                Save
+              </button>
+              <button type="button" (click)="cancelEditRate()" style="margin-left: 6px;">Cancel</button>
+            </td>
+          </ng-template>
+        </tr>
+      </tbody>
+    </table>
+    <p *ngIf="item.rates.length === 0"><em>No rates added yet.</em></p>
+
+    <!-- Add New Rate Inline Form -->
+    <div style="margin-top: 10px;">
+      <strong>Add Duration Rate:</strong>
+      <input
+        type="number"
+        [(ngModel)]="newRateDuration[item.massageTypeId]"
+        [name]="'dur_' + item.massageTypeId"
+        min="15"
+        max="300"
+        placeholder="Minutes (15-300)"
+        style="width: 110px; margin-left: 6px;"
+      />
+      <input
+        type="number"
+        [(ngModel)]="newRatePrice[item.massageTypeId]"
+        [name]="'price_' + item.massageTypeId"
+        min="0.01"
+        step="0.01"
+        placeholder="Price"
+        style="width: 110px; margin-left: 6px;"
+      />
+      <label style="margin-left: 6px;">
+        <input
+          type="checkbox"
+          [(ngModel)]="newRateIsActive[item.massageTypeId]"
+          [name]="'active_' + item.massageTypeId"
+        />
+        Active
+      </label>
+      <button type="button" (click)="addRate(item)" [disabled]="submitting" style="margin-left: 8px;">
+        Add Rate
+      </button>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,19 @@
+<section>
+  <h2>Verify Registration OTP</h2>
+  <form (ngSubmit)="verify()">
+    <div>
+      <label>Email or Phone Number</label><br />
+      <input type="text" [(ngModel)]="emailOrPhone" name="emailOrPhone" required />
+    </div>
+    <div>
+      <label>6-Digit OTP</label><br />
+      <input type="text" [(ngModel)]="otp" name="otp" maxlength="6" required />
+    </div>
+    <button type="submit" [disabled]="submitting">
+      {{ submitting ? 'Verifying...' : 'Verify Account' }}
+    </button>
+  </form>
+  <p *ngIf="message">{{ message }}</p>
+  <p *ngIf="errorMessage">{{ errorMessage }}</p>
+  <p><a routerLink="/login">Back to Login</a></p>
+</section>

@@ -1,0 +1,139 @@
+<section>
+  <h2>Memberships & Monthly Slot Tracking</h2>
+  <p><a routerLink="/user/dashboard">Back to User Workspace</a></p>
+
+  <p *ngIf="message" style="color: green;">{{ message }}</p>
+  <p *ngIf="errorMessage" style="color: red;">{{ errorMessage }}</p>
+
+  <!-- Active Membership Status -->
+  <div style="border: 1px solid #aaa; padding: 12px; margin-bottom: 16px;">
+    <h3>Active Membership</h3>
+    <ng-container *ngIf="activeMembership; else noActivePlan">
+      <p>
+        <strong>Plan:</strong> {{ activeMembership.planName }} |
+        <strong>Payment Status:</strong> {{ activeMembership.paymentStatus }}
+      </p>
+      <p>
+        <strong>Included Massages:</strong>
+        {{ activeMembership.allowedMassageNames?.length ? activeMembership.allowedMassageNames!.join(', ') : 'None' }}
+      </p>
+      <p>
+        <strong>Slots:</strong> {{ activeMembership.remainingSlots }} remaining of {{ activeMembership.totalSlots }}
+        (Used: {{ activeMembership.usedSlots }}, {{ activeMembership.slotDurationMinutes }} mins/slot)
+      </p>
+      <p>
+        <strong>Minutes:</strong> {{ activeMembership.remainingMinutes }} remaining of {{ activeMembership.totalMinutes }}
+        (Used: {{ activeMembership.usedMinutes }})
+      </p>
+      <p>
+        <strong>Validity:</strong> {{ activeMembership.startsAtUtc | date:'mediumDate' }} to
+        {{ activeMembership.expiresAtUtc | date:'mediumDate' }}
+      </p>
+    </ng-container>
+    <ng-template #noActivePlan>
+      <p>No active monthly membership right now.</p>
+    </ng-template>
+  </div>
+
+  <!-- Latest Pending Order Details -->
+  <div *ngIf="latestOrder" style="border: 1px solid #888; padding: 12px; margin-bottom: 16px;">
+    <h3>Pending Subscription Order Created</h3>
+    <p>
+      <strong>Order Reference:</strong> {{ latestOrder.payment.orderReference }} |
+      <strong>Amount:</strong> ₹{{ latestOrder.payment.amount }} {{ latestOrder.payment.currency }} |
+      <strong>Method:</strong> {{ latestOrder.payment.paymentMethod }} |
+      <strong>Payment Status:</strong> {{ latestOrder.payment.status }}
+    </p>
+    <p>
+      <strong>Included Massages:</strong>
+      {{ latestOrder.membership.allowedMassageNames.length ? latestOrder.membership.allowedMassageNames.join(', ') : 'None' }}
+    </p>
+    <p>
+      <strong>Allocated Slots:</strong> {{ latestOrder.membership.totalSlots }} slots
+      ({{ latestOrder.membership.totalMinutes }} total minutes) — activates once payment is completed.
+    </p>
+  </div>
+
+  <!-- Available Plans -->
+  <h3>Available Membership Plans</h3>
+  <form (ngSubmit)="loadPlans()" style="margin-bottom: 12px;">
+    <input
+      type="text"
+      [(ngModel)]="searchTerm"
+      name="searchTerm"
+      placeholder="Search by plan or massage name..."
+    />
+    <button type="submit" [disabled]="loading" style="margin-left: 6px;">Search</button>
+    <button type="button" (click)="clearSearch()" [disabled]="loading || !searchTerm" style="margin-left: 6px;">
+      Reset
+    </button>
+  </form>
+
+  <p *ngIf="loading">Loading plans...</p>
+  <p *ngIf="!loading && plans.length === 0">No active membership plans available.</p>
+
+  <div *ngFor="let plan of plans" style="border: 1px solid #ccc; padding: 12px; margin-bottom: 12px;">
+    <h4>{{ plan.name }} — ₹{{ plan.monthlyPrice }} / {{ plan.validityDays }} days</h4>
+    <p>{{ plan.description }}</p>
+    <p>
+      <strong>Included Massages:</strong>
+      {{ plan.allowedMassageNames.length ? plan.allowedMassageNames.join(', ') : 'None' }}
+    </p>
+    <p>
+      <strong>Slots:</strong> {{ plan.totalSlots }} slots × {{ plan.slotDurationMinutes }} mins =
+      <strong>{{ plan.totalMinutes }} total minutes</strong>
+    </p>
+    <div>
+      <label>
+        Payment Method:
+        <select [(ngModel)]="selectedPaymentMethod[plan.name]" [name]="'pm_' + plan.name">
+          <option value="UPI">UPI</option>
+          <option value="Card">Card</option>
+          <option value="NetBanking">NetBanking</option>
+        </select>
+      </label>
+      <button
+        type="button"
+        (click)="subscribe(plan)"
+        [disabled]="subscribingPlan === plan.name"
+        style="margin-left: 8px;"
+      >
+        {{ subscribingPlan === plan.name ? 'Subscribing...' : 'Subscribe' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Membership History -->
+  <h3>Membership History</h3>
+  <table *ngIf="history.length > 0" border="1" cellpadding="6" cellspacing="0">
+    <thead>
+      <tr>
+        <th>Plan</th>
+        <th>Included Massages</th>
+        <th>Price</th>
+        <th>Payment Status</th>
+        <th>Slots (Used / Total)</th>
+        <th>Minutes (Used / Total)</th>
+        <th>Status</th>
+        <th>Expires</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let item of history">
+        <td>{{ item.planName }}</td>
+        <td>{{ item.allowedMassageNames.length ? item.allowedMassageNames.join(', ') : 'None' }}</td>
+        <td>₹{{ item.monthlyPrice }}</td>
+        <td>{{ item.paymentStatus }}</td>
+        <td>{{ item.usedSlots }} / {{ item.totalSlots }} ({{ item.remainingSlots }} left)</td>
+        <td>{{ item.usedMinutes }} / {{ item.totalMinutes }} ({{ item.remainingMinutes }} left)</td>
+        <td>
+          <span *ngIf="item.isActive">Active</span>
+          <span *ngIf="!item.isActive && item.isExpired">Expired</span>
+          <span *ngIf="!item.isActive && !item.isExpired">Pending Activation</span>
+        </td>
+        <td>{{ item.expiresAtUtc | date:'mediumDate' }}</td>
+      </tr>
+    </tbody>
+  </table>
+  <p *ngIf="history.length === 0">No membership history yet.</p>
+</section>

@@ -1,0 +1,18 @@
+<section>
+  <h2>Sukoon Admin Portal — Sign In</h2>
+  <form (ngSubmit)="submit()">
+    <div>
+      <label>Admin Email or Phone Number</label><br />
+      <input type="text" [(ngModel)]="emailOrPhone" name="emailOrPhone" required />
+    </div>
+    <div>
+      <label>Password</label><br />
+      <input type="password" [(ngModel)]="password" name="password" required />
+    </div>
+    <button type="submit" [disabled]="submitting">
+      {{ submitting ? 'Signing in...' : 'Admin Login' }}
+    </button>
+  </form>
+  <p *ngIf="errorMessage">{{ errorMessage }}</p>
+  <p><a routerLink="/admin/forgot-password">Forgot Admin Password?</a></p>
+</section>

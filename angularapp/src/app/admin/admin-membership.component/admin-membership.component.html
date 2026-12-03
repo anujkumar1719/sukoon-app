@@ -1,0 +1,212 @@
+<section>
+  <h2>Admin — Membership Plans & Subscriber Slot Tracking</h2>
+  <button type="button" (click)="backToDashboard()">Back to Admin Workspace</button>
+
+  <p *ngIf="message" style="color: green;">{{ message }}</p>
+  <p *ngIf="errorMessage" style="color: red;">{{ errorMessage }}</p>
+
+  <!-- Create Membership Plan -->
+  <div style="border: 1px solid #aaa; padding: 12px; margin: 16px 0;">
+    <h3>Create Membership Plan</h3>
+    <form (ngSubmit)="createPlan()">
+      <div>
+        <label>Plan Name</label><br />
+        <input type="text" [(ngModel)]="newName" name="newName" maxlength="120" required />
+      </div>
+      <div>
+        <label>Description</label><br />
+        <textarea [(ngModel)]="newDescription" name="newDescription" maxlength="600" rows="2" required></textarea>
+      </div>
+      <div>
+        <label>Monthly Price (₹)</label><br />
+        <input type="number" [(ngModel)]="newMonthlyPrice" name="newMonthlyPrice" min="0.01" step="0.01" required />
+      </div>
+      <div>
+        <label>Validity Days (1-365)</label><br />
+        <input type="number" [(ngModel)]="newValidityDays" name="newValidityDays" min="1" max="365" required />
+      </div>
+      <div>
+        <label>Total Slots (1-500)</label><br />
+        <input type="number" [(ngModel)]="newTotalSlots" name="newTotalSlots" min="1" max="500" required />
+      </div>
+      <div>
+        <label>Slot Duration Minutes (1-300)</label><br />
+        <input type="number" [(ngModel)]="newSlotDurationMinutes" name="newSlotDurationMinutes" min="1" max="300" required />
+      </div>
+      <div style="margin: 8px 0;">
+        <label><strong>Included Massage Types (select one or more):</strong></label><br />
+        <label *ngFor="let m of availableMassages" style="display: inline-block; margin-right: 12px;">
+          <input
+            type="checkbox"
+            [(ngModel)]="newSelectedMassages[m.name]"
+            [name]="'new_m_' + m.massageTypeId"
+          />
+          {{ m.name }} <small *ngIf="!m.isActive">(Inactive)</small>
+        </label>
+        <p *ngIf="availableMassages.length === 0"><em>No massage types found in catalog.</em></p>
+      </div>
+      <p>Calculated Total Minutes: <strong>{{ computedNewMinutes }} mins</strong></p>
+      <div>
+        <label>
+          <input type="checkbox" [(ngModel)]="newIsActive" name="newIsActive" />
+          Active
+        </label>
+      </div>
+      <button type="submit" [disabled]="submitting">
+        {{ submitting ? 'Saving...' : 'Create Plan' }}
+      </button>
+    </form>
+  </div>
+
+  <!-- Plans Filter & List -->
+  <h3>Membership Plans</h3>
+  <form (ngSubmit)="loadPlans()" style="margin-bottom: 12px;">
+    <input
+      type="text"
+      [(ngModel)]="planSearch"
+      name="planSearch"
+      placeholder="Filter by plan or massage name..."
+    />
+    <label style="margin-left: 8px;">
+      <input
+        type="checkbox"
+        [(ngModel)]="includeInactive"
+        name="includeInactive"
+        (change)="loadPlans()"
+      />
+      Include Inactive
+    </label>
+    <button type="submit" [disabled]="loadingPlans" style="margin-left: 8px;">Refresh Plans</button>
+  </form>
+
+  <p *ngIf="loadingPlans">Loading plans...</p>
+  <p *ngIf="!loadingPlans && plans.length === 0">No membership plans found.</p>
+
+  <div *ngFor="let plan of plans" style="border: 1px solid #ccc; padding: 12px; margin-bottom: 12px;">
+    <div *ngIf="editingOriginalName !== plan.name">
+      <h4>
+        {{ plan.name }} — ₹{{ plan.monthlyPrice }}
+        <small>[{{ plan.isActive ? 'Active' : 'Inactive' }}]</small>
+      </h4>
+      <p>{{ plan.description }}</p>
+      <p>
+        <strong>Included Massages:</strong>
+        {{ plan.allowedMassageNames.length ? plan.allowedMassageNames.join(', ') : 'None' }}
+      </p>
+      <p>
+        Validity: <strong>{{ plan.validityDays }} days</strong> |
+        Slots: <strong>{{ plan.totalSlots }}</strong> × <strong>{{ plan.slotDurationMinutes }} mins</strong> =
+        <strong>{{ plan.totalMinutes }} total mins</strong>
+      </p>
+      <button type="button" (click)="startEditPlan(plan)">Edit Plan</button>
+      <button type="button" (click)="deletePlan(plan.name)" [disabled]="submitting" style="margin-left: 8px;">
+        Delete / Deactivate Plan
+      </button>
+    </div>
+
+    <div *ngIf="editingOriginalName === plan.name">
+      <h4>Editing: {{ plan.name }}</h4>
+      <form (ngSubmit)="saveEditPlan(plan.name)">
+        <div>
+          <label>Name</label><br />
+          <input type="text" [(ngModel)]="editName" name="editName" maxlength="120" required />
+        </div>
+        <div>
+          <label>Description</label><br />
+          <textarea [(ngModel)]="editDescription" name="editDescription" maxlength="600" rows="2" required></textarea>
+        </div>
+        <div>
+          <label>Monthly Price (₹)</label><br />
+          <input type="number" [(ngModel)]="editMonthlyPrice" name="editMonthlyPrice" min="0.01" step="0.01" required />
+        </div>
+        <div>
+          <label>Validity Days</label><br />
+          <input type="number" [(ngModel)]="editValidityDays" name="editValidityDays" min="1" max="365" required />
+        </div>
+        <div>
+          <label>Total Slots</label><br />
+          <input type="number" [(ngModel)]="editTotalSlots" name="editTotalSlots" min="1" max="500" required />
+        </div>
+        <div>
+          <label>Slot Duration Minutes</label><br />
+          <input type="number" [(ngModel)]="editSlotDurationMinutes" name="editSlotDurationMinutes" min="1" max="300" required />
+        </div>
+        <div style="margin: 8px 0;">
+          <label><strong>Included Massage Types (select one or more):</strong></label><br />
+          <label *ngFor="let m of availableMassages" style="display: inline-block; margin-right: 12px;">
+            <input
+              type="checkbox"
+              [(ngModel)]="editSelectedMassages[m.name]"
+              [name]="'edit_m_' + m.massageTypeId"
+            />
+            {{ m.name }} <small *ngIf="!m.isActive">(Inactive)</small>
+          </label>
+        </div>
+        <p>Calculated Total Minutes: <strong>{{ computedEditMinutes }} mins</strong></p>
+        <div>
+          <label>
+            <input type="checkbox" [(ngModel)]="editIsActive" name="editIsActive" />
+            Active
+          </label>
+        </div>
+        <button type="submit" [disabled]="submitting">Save Plan</button>
+        <button type="button" (click)="cancelEditPlan()" style="margin-left: 8px;">Cancel</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- All Subscriber Memberships -->
+  <h3>User Subscriptions & Slot Usage</h3>
+  <form (ngSubmit)="loadSubscriptions()" style="margin-bottom: 12px;">
+    <input
+      type="text"
+      [(ngModel)]="subPlanSearch"
+      name="subPlanSearch"
+      placeholder="Filter by plan name..."
+    />
+    <label style="margin-left: 8px;">
+      <input
+        type="checkbox"
+        [(ngModel)]="activeOnlySubscriptions"
+        name="activeOnlySubscriptions"
+        (change)="loadSubscriptions()"
+      />
+      Active Only
+    </label>
+    <button type="submit" [disabled]="loadingSubscriptions" style="margin-left: 8px;">Refresh Subscriptions</button>
+  </form>
+
+  <p *ngIf="loadingSubscriptions">Loading subscriptions...</p>
+
+  <table *ngIf="subscriptions.length > 0" border="1" cellpadding="6" cellspacing="0">
+    <thead>
+      <tr>
+        <th>Customer</th>
+        <th>Plan</th>
+        <th>Included Massages</th>
+        <th>Payment</th>
+        <th>Slots (Used/Total/Left)</th>
+        <th>Minutes (Used/Total/Left)</th>
+        <th>Status</th>
+        <th>Expires</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let sub of subscriptions">
+        <td>{{ sub.customerEmail }} ({{ sub.customerPhone }})</td>
+        <td>{{ sub.planName }} (₹{{ sub.monthlyPrice }})</td>
+        <td>{{ sub.allowedMassageNames.length ? sub.allowedMassageNames.join(', ') : 'None' }}</td>
+        <td>{{ sub.paymentStatus }}</td>
+        <td>{{ sub.usedSlots }} / {{ sub.totalSlots }} / {{ sub.remainingSlots }}</td>
+        <td>{{ sub.usedMinutes }} / {{ sub.totalMinutes }} / {{ sub.remainingMinutes }}</td>
+        <td>
+          <span *ngIf="sub.isActive">Active</span>
+          <span *ngIf="!sub.isActive && sub.isExpired">Expired</span>
+          <span *ngIf="!sub.isActive && !sub.isExpired">Pending Payment</span>
+        </td>
+        <td>{{ sub.expiresAtUtc | date:'mediumDate' }}</td>
+      </tr>
+    </tbody>
+  </table>
+  <p *ngIf="!loadingSubscriptions && subscriptions.length === 0">No subscriptions found.</p>
+</section>

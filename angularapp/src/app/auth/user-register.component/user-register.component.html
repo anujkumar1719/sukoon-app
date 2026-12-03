@@ -1,0 +1,26 @@
+<section>
+  <h2>Create User Account</h2>
+  <form (ngSubmit)="submit()">
+    <div>
+      <label>Email</label><br />
+      <input type="email" [(ngModel)]="email" name="email" required />
+    </div>
+    <div>
+      <label>Phone Number (10-15 digits)</label><br />
+      <input type="text" [(ngModel)]="phoneNumber" name="phoneNumber" required />
+    </div>
+    <div>
+      <label>Password</label><br />
+      <input type="password" [(ngModel)]="password" name="password" required />
+    </div>
+    <button type="submit" [disabled]="submitting">
+      {{ submitting ? 'Sending OTP...' : 'Register' }}
+    </button>
+  </form>
+  <p *ngIf="message">{{ message }}</p>
+  <p *ngIf="errorMessage">{{ errorMessage }}</p>
+  <p>
+    Already registered? <a routerLink="/login">Login</a> |
+    <a routerLink="/verify-otp">Verify OTP</a>
+  </p>
+</section>

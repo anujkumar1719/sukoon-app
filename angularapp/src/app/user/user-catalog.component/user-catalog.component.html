@@ -1,0 +1,52 @@
+<section>
+  <h2>Massage Catalog & Duration Rates</h2>
+  <p><a routerLink="/user/dashboard">Back to User Workspace</a></p>
+
+  <form (ngSubmit)="loadCatalog()">
+    <input
+      type="text"
+      [(ngModel)]="searchTerm"
+      name="searchTerm"
+      placeholder="Search massage by name..."
+    />
+    <button type="submit" [disabled]="loading">
+      {{ loading ? 'Searching...' : 'Search' }}
+    </button>
+    <button type="button" (click)="clearSearch()" [disabled]="loading || !searchTerm">
+      Reset
+    </button>
+  </form>
+
+  <p *ngIf="errorMessage">{{ errorMessage }}</p>
+  <p *ngIf="loading">Loading catalog...</p>
+  <p *ngIf="!loading && massageTypes.length === 0">No active massage types found.</p>
+
+  <div *ngFor="let item of massageTypes" style="border: 1px solid #ccc; padding: 12px; margin: 12px 0;">
+    <h3>{{ item.name }}</h3>
+    <p>{{ item.description }}</p>
+
+    <div *ngIf="item.rates.length > 0; else noRates">
+      <p><strong>Select Duration:</strong></p>
+      <button
+        type="button"
+        *ngFor="let rate of item.rates"
+        (click)="selectRate(item.massageTypeId, rate)"
+        [style.fontWeight]="getSelectedRate(item.massageTypeId)?.massageRateId === rate.massageRateId ? 'bold' : 'normal'"
+        style="margin-right: 8px;"
+      >
+        {{ rate.durationMinutes }} mins — ₹{{ rate.price }}
+      </button>
+
+      <div *ngIf="getSelectedRate(item.massageTypeId) as chosen" style="margin-top: 8px;">
+        <p>
+          Selected Option: <strong>{{ chosen.durationMinutes }} minutes</strong> |
+          Price: <strong>₹{{ chosen.price }}</strong>
+        </p>
+      </div>
+    </div>
+
+    <ng-template #noRates>
+      <p><em>No duration rates configured yet.</em></p>
+    </ng-template>
+  </div>
+</section>

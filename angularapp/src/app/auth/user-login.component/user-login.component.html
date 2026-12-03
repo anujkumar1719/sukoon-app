@@ -1,0 +1,22 @@
+<section>
+  <h2>User Sign In</h2>
+  <form (ngSubmit)="submit()">
+    <div>
+      <label>Email or Phone Number</label><br />
+      <input type="text" [(ngModel)]="emailOrPhone" name="emailOrPhone" required />
+    </div>
+    <div>
+      <label>Password</label><br />
+      <input type="password" [(ngModel)]="password" name="password" required />
+    </div>
+    <button type="submit" [disabled]="submitting">
+      {{ submitting ? 'Signing in...' : 'Login' }}
+    </button>
+  </form>
+  <p *ngIf="errorMessage">{{ errorMessage }}</p>
+  <p>
+    <a routerLink="/forgot-password">Forgot Password?</a> |
+    <a routerLink="/register">Create Account</a> |
+    <a routerLink="/verify-otp">Verify OTP</a>
+  </p>
+</section>

@@ -1,0 +1,9 @@
+<section>
+  <h2>Admin Workspace</h2>
+  <p>Signed in as Admin: {{ auth.getAdminSession()?.email }}</p>
+  <button type="button" (click)="openCatalog()">Manage Massage Catalog & Duration Rates</button>
+  <button type="button" (click)="openMemberships()">Manage Memberships & Subscriptions</button>
+  <button type="button" (click)="openRegisterAdmin()">Register Another Admin</button>
+  <button type="button" (click)="openBookings()">Manage Appointments & Bookings</button>
+  <button type="button" (click)="logout()">Logout</button>
+</section>
